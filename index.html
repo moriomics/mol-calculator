@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>mol計算機</title>
+  <style>
+    :root {
+      --bg: #f6f7f1;
+      --panel: #ffffff;
+      --line: #d7dccb;
+      --text: #243021;
+      --muted: #5f6f59;
+      --accent: #2b6b4f;
+      --accent-soft: #e6f2eb;
+      --warn: #9d5b00;
+      --warn-soft: #fff7e8;
+      --error: #b2413a;
+      --error-soft: #fff1ef;
+      --shadow: 0 20px 40px rgba(36, 48, 33, 0.08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Meiryo UI", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(127, 180, 143, 0.25), transparent 28%),
+        linear-gradient(180deg, #fdfdf9 0%, var(--bg) 100%);
+    }
+
+    button, input, select { font: inherit; }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 34px 0 56px;
+    }
+
+    .hero {
+      position: relative;
+      margin-bottom: 24px;
+      padding: 28px;
+      border: 1px solid rgba(43, 107, 79, 0.15);
+      border-radius: calc(var(--radius) + 8px);
+      background: linear-gradient(135deg, rgba(230, 242, 235, 0.95), rgba(255, 255, 255, 0.96));
+      box-shadow: var(--shadow);
+    }
+
+    .language-switch {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid rgba(43, 107, 79, 0.18);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .language-switch button {
+      border: 0;
+      border-radius: 7px;
+      padding: 5px 9px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .language-switch button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .language-switch button:focus-visible,
+    .search-button:focus-visible {
+      outline: 3px solid rgba(43, 107, 79, 0.22);
+      outline-offset: 2px;
+    }
+
+    h1, h2, h3 { margin: 0; line-height: 1.2; }
+    h1 { padding-right: 145px; font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: 0.02em; }
+    h2 { font-size: 1.35rem; }
+    h3 { font-size: 1rem; margin-bottom: 12px; }
+
+    p { margin: 10px 0 0; line-height: 1.7; color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .subtext { margin-top: 6px; font-size: 0.95rem; color: var(--muted); }
+
+    .section-block {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .cas-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 16px;
+      margin-top: 14px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(43, 107, 79, 0.12);
+    }
+
+    input[aria-invalid="true"] { border-color: var(--error); }
+    input:disabled, select:disabled { background: #f2f3ef; color: #7c8778; cursor: not-allowed; }
+
+    .search-button {
+      min-height: 43px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .search-button:disabled { opacity: 0.55; cursor: wait; }
+
+    .field-help {
+      margin-top: 5px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .field-error {
+      min-height: 1.2em;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: var(--error);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .meta-box {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: #f9fbf7;
+      border: 1px solid var(--line);
+      min-height: 72px;
+    }
+
+    .meta-box.wide { grid-column: 1 / -1; }
+
+    .meta-label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .meta-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .meta-value a { color: var(--accent); }
+
+    .status {
+      margin-top: 12px;
+      min-height: 1.5em;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .status[data-tone="warn"] { color: var(--warn); }
+    .status[data-tone="error"] { color: var(--error); }
+    .status[data-tone="success"] { color: var(--accent); }
+
+    .candidate-picker {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: 1px dashed rgba(43, 107, 79, 0.28);
+      background: #fbfcf8;
+    }
+
+    .candidate-picker p { margin: 0 0 8px; font-size: 0.84rem; }
+
+    .adjustments {
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fcfdfb;
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(43, 107, 79, 0.15);
+    }
+
+    .result-title {
+      margin: 0 0 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .result-grid.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .result-item {
+      padding: 12px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(43, 107, 79, 0.12);
+    }
+
+    .result-item strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .result-item span { font-size: 1.08rem; font-weight: 800; }
+    .result-item.full-card { grid-column: span 2; }
+
+    .equation-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid rgba(43, 107, 79, 0.12);
+    }
+
+    .equation-label { display: block; margin-bottom: 5px; font-size: 0.76rem; font-weight: 800; color: var(--muted); }
+    .equation-text { font-family: Consolas, "SFMono-Regular", monospace; font-size: 0.82rem; line-height: 1.55; word-break: break-word; }
+
+    .result-message {
+      margin-top: 10px;
+      min-height: 1.4em;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .footnote {
+      margin-top: 28px;
+      padding: 0 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .grid, .form-grid, .meta-grid, .result-grid, .result-grid.five { grid-template-columns: 1fr; }
+      .page { width: min(100% - 24px, 900px); padding-top: 20px; }
+      .result-item.full-card, .meta-box.wide { grid-column: auto; }
+      h1 { padding-right: 0; padding-top: 38px; }
+      .language-switch { top: 16px; right: 16px; }
+    }
+
+    @media (max-width: 520px) {
+      .hero, .card { padding: 18px; }
+      .cas-row { grid-template-columns: 1fr; }
+      .search-button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="language-switch" aria-label="Language">
+        <button type="button" id="langJa">日本語</button>
+        <button type="button" id="langEn">English</button>
+      </div>
+      <h1 data-i18n="appTitle">mol計算機</h1>
+      <p data-i18n="appLead">CAS番号からPubChemを検索して化学物質情報を確認し、濃度と秤量値を相互に計算します。PubChemが使えない場合や塩・水和物・溶媒和物を扱う場合は、製品ラベルの分子量を手入力できます。</p>
+    </section>
+
+    <section class="grid">
+      <article class="card calculator" data-calculator="mass">
+        <h2 data-i18n="massTitle">濃度 → 秤量値</h2>
+        <p class="subtext" data-i18n="massLead">指定したmol濃度と液量から、必要な秤量値を算出します。</p>
+
+        <div class="section-block">
+          <h3 data-i18n="compoundLookup">化学物質検索</h3>
+          <div class="cas-row">
+            <div>
+              <label data-i18n="casLabel" for="mass-cas">CAS番号</label>
+              <input id="mass-cas" data-role="cas" type="text" inputmode="text" placeholder="64-17-5" autocomplete="off">
+              <div class="field-error" data-error="cas"></div>
+            </div>
+            <button type="button" class="search-button" data-role="search-button" data-i18n="searchButton">PubChemを検索</button>
+          </div>
+
+          <div class="status" data-role="status"></div>
+
+          <div class="candidate-picker">
+            <p data-role="candidate-help"></p>
+            <select data-role="candidate-select" disabled></select>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-box">
+              <span class="meta-label" data-i18n="chemicalName">化学物質名</span>
+              <div class="meta-value" data-role="name"></div>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label" data-i18n="pubchemMw">PubChem分子量</span>
+              <div class="meta-value" data-role="mw"></div>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label" data-i18n="molecularFormula">分子式</span>
+              <div class="meta-value" data-role="formula"></div>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">CID</span>
+              <div class="meta-value" data-role="cid"></div>
+            </div>
+            <div class="meta-box wide">
+              <span class="meta-label" data-i18n="iupacName">IUPAC名</span>
+              <div class="meta-value" data-role="iupac"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="adjustments">
+          <h3 data-i18n="reagentSettings">試薬補正</h3>
+          <div class="form-grid">
+            <div class="full">
+              <label data-i18n="mwSource" for="mass-mw-source">計算に使う分子量</label>
+              <select id="mass-mw-source" data-role="mw-source">
+                <option value="pubchem" data-i18n-option="mwSourcePubchem">PubChemの分子量</option>
+                <option value="manual" data-i18n-option="mwSourceManual">手入力 / 製品ラベルの分子量</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="manualMw" for="mass-manual-mw">手入力分子量 (g/mol)</label>
+              <input id="mass-manual-mw" data-role="manual-mw" type="number" min="0" step="any" disabled placeholder="180.16">
+              <div class="field-help" data-i18n="manualMwHelp">塩・水和物・溶媒和物などでは、実際に使用する製品ラベルの分子量を入力してください。</div>
+              <div class="field-error" data-error="manual-mw"></div>
+            </div>
+            <div>
+              <label data-i18n="purity" for="mass-purity">純度 / Assay (%)</label>
+              <input id="mass-purity" data-role="purity" type="number" min="0.000001" max="100" step="any" value="100">
+              <div class="field-help" data-i18n="purityHelp">純度補正をしない場合は100%のままにします。</div>
+              <div class="field-error" data-error="purity"></div>
+            </div>
+            <div>
+              <label data-i18n="sigDigits" for="mass-sig-digits">有効数字</label>
+              <select id="mass-sig-digits" data-role="sig-digits">
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <h3 data-i18n="calculationInputs">計算条件</h3>
+          <div class="form-grid">
+            <div>
+              <label data-i18n="concentration" for="mass-concentration-value">mol濃度</label>
+              <input id="mass-concentration-value" data-role="concentration-value" type="number" min="0" step="any" placeholder="10">
+              <div class="field-error" data-error="concentration-value"></div>
+            </div>
+            <div>
+              <label data-i18n="concentrationUnit" for="mass-concentration-unit">濃度単位</label>
+              <select id="mass-concentration-unit" data-role="concentration-unit">
+                <option value="1e-12">pM</option>
+                <option value="1e-9">nM</option>
+                <option value="1e-6" selected>μM</option>
+                <option value="1e-3">mM</option>
+                <option value="1">M (mol/L)</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="volume" for="mass-volume-value">液量</label>
+              <input id="mass-volume-value" data-role="volume-value" type="number" min="0" step="any" placeholder="5">
+              <div class="field-error" data-error="volume-value"></div>
+            </div>
+            <div>
+              <label data-i18n="volumeUnit" for="mass-volume-unit">液量単位</label>
+              <select id="mass-volume-unit" data-role="volume-unit">
+                <option value="1e-6">μL</option>
+                <option value="1e-3" selected>mL</option>
+                <option value="1">L</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="result">
+          <p class="result-title" data-i18n="massResult">秤量値</p>
+          <div class="result-grid">
+            <div class="result-item"><strong>μg</strong><span data-role="result-ug">-</span></div>
+            <div class="result-item"><strong>mg</strong><span data-role="result-mg">-</span></div>
+            <div class="result-item"><strong>g</strong><span data-role="result-g">-</span></div>
+          </div>
+          <div class="equation-box">
+            <span class="equation-label" data-i18n="calculationDetails">計算式</span>
+            <div class="equation-text" data-role="equation">-</div>
+          </div>
+          <div class="result-message" data-role="result-message"></div>
+        </div>
+      </article>
+
+      <article class="card calculator" data-calculator="concentration">
+        <h2 data-i18n="concTitle">秤量値 → 濃度</h2>
+        <p class="subtext" data-i18n="concLead">指定した秤量値と液量から、到達するmol濃度を算出します。</p>
+
+        <div class="section-block">
+          <h3 data-i18n="compoundLookup">化学物質検索</h3>
+          <div class="cas-row">
+            <div>
+              <label data-i18n="casLabel" for="conc-cas">CAS番号</label>
+              <input id="conc-cas" data-role="cas" type="text" inputmode="text" placeholder="64-17-5" autocomplete="off">
+              <div class="field-error" data-error="cas"></div>
+            </div>
+            <button type="button" class="search-button" data-role="search-button" data-i18n="searchButton">PubChemを検索</button>
+          </div>
+
+          <div class="status" data-role="status"></div>
+
+          <div class="candidate-picker">
+            <p data-role="candidate-help"></p>
+            <select data-role="candidate-select" disabled></select>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-box">
+              <span class="meta-label" data-i18n="chemicalName">化学物質名</span>
+              <div class="meta-value" data-role="name"></div>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label" data-i18n="pubchemMw">PubChem分子量</span>
+              <div class="meta-value" data-role="mw"></div>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label" data-i18n="molecularFormula">分子式</span>
+              <div class="meta-value" data-role="formula"></div>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">CID</span>
+              <div class="meta-value" data-role="cid"></div>
+            </div>
+            <div class="meta-box wide">
+              <span class="meta-label" data-i18n="iupacName">IUPAC名</span>
+              <div class="meta-value" data-role="iupac"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="adjustments">
+          <h3 data-i18n="reagentSettings">試薬補正</h3>
+          <div class="form-grid">
+            <div class="full">
+              <label data-i18n="mwSource" for="conc-mw-source">計算に使う分子量</label>
+              <select id="conc-mw-source" data-role="mw-source">
+                <option value="pubchem" data-i18n-option="mwSourcePubchem">PubChemの分子量</option>
+                <option value="manual" data-i18n-option="mwSourceManual">手入力 / 製品ラベルの分子量</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="manualMw" for="conc-manual-mw">手入力分子量 (g/mol)</label>
+              <input id="conc-manual-mw" data-role="manual-mw" type="number" min="0" step="any" disabled placeholder="180.16">
+              <div class="field-help" data-i18n="manualMwHelp">塩・水和物・溶媒和物などでは、実際に使用する製品ラベルの分子量を入力してください。</div>
+              <div class="field-error" data-error="manual-mw"></div>
+            </div>
+            <div>
+              <label data-i18n="purity" for="conc-purity">純度 / Assay (%)</label>
+              <input id="conc-purity" data-role="purity" type="number" min="0.000001" max="100" step="any" value="100">
+              <div class="field-help" data-i18n="purityHelp">純度補正をしない場合は100%のままにします。</div>
+              <div class="field-error" data-error="purity"></div>
+            </div>
+            <div>
+              <label data-i18n="sigDigits" for="conc-sig-digits">有効数字</label>
+              <select id="conc-sig-digits" data-role="sig-digits">
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <h3 data-i18n="calculationInputs">計算条件</h3>
+          <div class="form-grid">
+            <div>
+              <label data-i18n="massInput" for="conc-mass-value">秤量値</label>
+              <input id="conc-mass-value" data-role="mass-value" type="number" min="0" step="any" placeholder="2">
+              <div class="field-error" data-error="mass-value"></div>
+            </div>
+            <div>
+              <label data-i18n="massUnit" for="conc-mass-unit">秤量単位</label>
+              <select id="conc-mass-unit" data-role="mass-unit">
+                <option value="1e-6">μg</option>
+                <option value="1e-3" selected>mg</option>
+                <option value="1">g</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="volume" for="conc-volume-value">液量</label>
+              <input id="conc-volume-value" data-role="volume-value" type="number" min="0" step="any" placeholder="10">
+              <div class="field-error" data-error="volume-value"></div>
+            </div>
+            <div>
+              <label data-i18n="volumeUnit" for="conc-volume-unit">液量単位</label>
+              <select id="conc-volume-unit" data-role="volume-unit">
+                <option value="1e-6">μL</option>
+                <option value="1e-3" selected>mL</option>
+                <option value="1">L</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="result">
+          <p class="result-title" data-i18n="concResult">mol濃度</p>
+          <div class="result-grid five">
+            <div class="result-item"><strong>pM</strong><span data-role="result-pm">-</span></div>
+            <div class="result-item"><strong>nM</strong><span data-role="result-nm">-</span></div>
+            <div class="result-item"><strong>μM</strong><span data-role="result-um">-</span></div>
+            <div class="result-item"><strong>mM</strong><span data-role="result-mm">-</span></div>
+            <div class="result-item full-card"><strong>M (mol/L)</strong><span data-role="result-m">-</span></div>
+          </div>
+          <div class="equation-box">
+            <span class="equation-label" data-i18n="calculationDetails">計算式</span>
+            <div class="equation-text" data-role="equation">-</div>
+          </div>
+          <div class="result-message" data-role="result-message"></div>
+        </div>
+      </article>
+    </section>
+
+    <p class="footnote" data-i18n="footnote">注意: PubChemの情報と製品ラベルの情報が異なる場合があります。塩・水和物・溶媒和物、純度、Assayなどを確認し、実際に使用する試薬の分子量と純度を優先してください。計算結果は調製前に原資料で確認してください。</p>
+  </main>
+
+  <script>
+    const CAS_PATTERN = /^\d{2,7}-\d{2}-\d$/;
+    const LANGUAGE_KEY = "mol_calculator_language";
+
+    const I18N = {
+      ja: {
+        pageTitle: "mol計算機",
+        appTitle: "mol計算機",
+        appLead: "CAS番号からPubChemを検索して化学物質情報を確認し、濃度と秤量値を相互に計算します。PubChemが使えない場合や塩・水和物・溶媒和物を扱う場合は、製品ラベルの分子量を手入力できます。",
+        massTitle: "濃度 → 秤量値",
+        massLead: "指定したmol濃度と液量から、必要な秤量値を算出します。",
+        concTitle: "秤量値 → 濃度",
+        concLead: "指定した秤量値と液量から、到達するmol濃度を算出します。",
+        compoundLookup: "化学物質検索",
+        casLabel: "CAS番号",
+        searchButton: "PubChemを検索",
+        chemicalName: "化学物質名",
+        pubchemMw: "PubChem分子量",
+        molecularFormula: "分子式",
+        iupacName: "IUPAC名",
+        reagentSettings: "試薬補正",
+        mwSource: "計算に使う分子量",
+        mwSourcePubchem: "PubChemの分子量",
+        mwSourceManual: "手入力 / 製品ラベルの分子量",
+        manualMw: "手入力分子量 (g/mol)",
+        manualMwHelp: "塩・水和物・溶媒和物などでは、実際に使用する製品ラベルの分子量を入力してください。",
+        purity: "純度 / Assay (%)",
+        purityHelp: "純度補正をしない場合は100%のままにします。",
+        sigDigits: "有効数字",
+        calculationInputs: "計算条件",
+        concentration: "mol濃度",
+        concentrationUnit: "濃度単位",
+        volume: "液量",
+        volumeUnit: "液量単位",
+        massInput: "秤量値",
+        massUnit: "秤量単位",
+        massResult: "秤量値",
+        concResult: "mol濃度",
+        calculationDetails: "計算式",
+        footnote: "注意: PubChemの情報と製品ラベルの情報が異なる場合があります。塩・水和物・溶媒和物、純度、Assayなどを確認し、実際に使用する試薬の分子量と純度を優先してください。計算結果は調製前に原資料で確認してください。",
+        notRetrieved: "未取得",
+        noCandidates: "候補はまだありません",
+        candidateHelpEmpty: "CAS番号を検索すると候補が表示されます。",
+        candidateHelpMultiple: "複数候補があります。使用する化学物質を明示的に選択してください。",
+        candidateHelpSingle: "候補は1件のみでした。",
+        selectCandidate: "候補を選択してください",
+        statusReady: "CAS番号を入力して検索してください。Enterキーでも検索できます。",
+        statusManualReady: "手入力分子量を使用できます。PubChem検索は任意です。",
+        statusSearching: "PubChemを検索しています...",
+        statusFoundSingle: "検索結果を反映しました。",
+        statusFoundMultiple: "複数候補が見つかりました。候補を選択するまでPubChem分子量では計算しません。",
+        statusSelected: "選択した候補を反映しました。",
+        statusNotFound: "対応する化学物質が見つかりませんでした。必要であれば分子量を手入力してください。",
+        statusNetworkError: "検索に失敗しました。通信状態またはPubChemの応答を確認してください。",
+        statusSame: "このCAS番号は検索済みです。",
+        errCasFormat: "CAS番号の形式で入力してください。例: 64-17-5",
+        errCasChecksum: "CAS番号のチェックディジットが一致しません。入力ミスを確認してください。",
+        errManualMw: "0より大きい分子量を入力してください。",
+        errPurity: "純度 / Assayは0より大きく100以下で入力してください。",
+        errNonNegative: "0以上の値を入力してください。",
+        errPositive: "0より大きい値を入力してください。",
+        resultNeedMw: "PubChem候補を選択するか、手入力分子量を指定してください。",
+        resultNeedInputs: "必要な計算条件を入力してください。",
+        resultReady: "純度補正を反映した結果です。",
+        equationMass: ({c, v, mw, purity, mass}) => `${c} mol/L × ${v} L × ${mw} g/mol ÷ ${purity} = ${mass} g`,
+        equationConc: ({mass, purity, mw, v, c}) => `${mass} g × ${purity} ÷ ${mw} g/mol ÷ ${v} L = ${c} mol/L`
+      },
+      en: {
+        pageTitle: "Molarity Calculator",
+        appTitle: "Molarity Calculator",
+        appLead: "Search PubChem by CAS Registry Number, review compound information, and calculate between molar concentration and required mass. If PubChem is unavailable or you are using a salt, hydrate, or solvate, you can enter the molecular weight from the product label manually.",
+        massTitle: "Concentration → Required Mass",
+        massLead: "Calculate the required mass from the target molar concentration and solution volume.",
+        concTitle: "Mass → Concentration",
+        concLead: "Calculate the resulting molar concentration from the weighed mass and solution volume.",
+        compoundLookup: "Compound Lookup",
+        casLabel: "CAS Registry Number",
+        searchButton: "Search PubChem",
+        chemicalName: "Chemical Name",
+        pubchemMw: "PubChem Molecular Weight",
+        molecularFormula: "Molecular Formula",
+        iupacName: "IUPAC Name",
+        reagentSettings: "Reagent Adjustments",
+        mwSource: "Molecular Weight Used for Calculation",
+        mwSourcePubchem: "PubChem molecular weight",
+        mwSourceManual: "Manual / product-label molecular weight",
+        manualMw: "Manual Molecular Weight (g/mol)",
+        manualMwHelp: "For salts, hydrates, solvates, or other product forms, enter the molecular weight shown for the actual reagent product.",
+        purity: "Purity / Assay (%)",
+        purityHelp: "Leave this at 100% when no purity correction is required.",
+        sigDigits: "Significant Digits",
+        calculationInputs: "Calculation Inputs",
+        concentration: "Molar Concentration",
+        concentrationUnit: "Concentration Unit",
+        volume: "Volume",
+        volumeUnit: "Volume Unit",
+        massInput: "Mass",
+        massUnit: "Mass Unit",
+        massResult: "Required Mass",
+        concResult: "Molar Concentration",
+        calculationDetails: "Calculation",
+        footnote: "Note: PubChem data may differ from the information on the reagent product label. Check the actual salt, hydrate, solvate, purity, and assay, and use the molecular weight and purity for the reagent you are actually using. Verify the calculation against the original product information before preparation.",
+        notRetrieved: "Not retrieved",
+        noCandidates: "No candidates yet",
+        candidateHelpEmpty: "Search a CAS Registry Number to display candidate compounds.",
+        candidateHelpMultiple: "Multiple candidates were found. Explicitly select the compound you want to use.",
+        candidateHelpSingle: "Only one candidate was found.",
+        selectCandidate: "Select a candidate",
+        statusReady: "Enter a CAS Registry Number and search. You can also press Enter.",
+        statusManualReady: "You can use a manually entered molecular weight. PubChem lookup is optional.",
+        statusSearching: "Searching PubChem...",
+        statusFoundSingle: "The search result has been applied.",
+        statusFoundMultiple: "Multiple candidates were found. The PubChem molecular weight will not be used until you select a candidate.",
+        statusSelected: "The selected candidate has been applied.",
+        statusNotFound: "No matching compound was found. Enter the molecular weight manually if needed.",
+        statusNetworkError: "The search failed. Check the network connection or PubChem response.",
+        statusSame: "This CAS Registry Number has already been searched.",
+        errCasFormat: "Enter a CAS Registry Number in a valid format, for example 64-17-5.",
+        errCasChecksum: "The CAS check digit does not match. Check for a typing error.",
+        errManualMw: "Enter a molecular weight greater than 0.",
+        errPurity: "Enter purity / assay greater than 0 and no more than 100.",
+        errNonNegative: "Enter a value of 0 or greater.",
+        errPositive: "Enter a value greater than 0.",
+        resultNeedMw: "Select a PubChem candidate or enter a manual molecular weight.",
+        resultNeedInputs: "Enter the required calculation inputs.",
+        resultReady: "The result includes the purity correction.",
+        equationMass: ({c, v, mw, purity, mass}) => `${c} mol/L × ${v} L × ${mw} g/mol ÷ ${purity} = ${mass} g`,
+        equationConc: ({mass, purity, mw, v, c}) => `${mass} g × ${purity} ÷ ${mw} g/mol ÷ ${v} L = ${c} mol/L`
+      }
+    };
+
+    let language = localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "ja";
+
+    const calculators = Array.from(document.querySelectorAll(".calculator")).map((root) => ({
+      root,
+      type: root.dataset.calculator,
+      cas: root.querySelector('[data-role="cas"]'),
+      searchButton: root.querySelector('[data-role="search-button"]'),
+      name: root.querySelector('[data-role="name"]'),
+      mw: root.querySelector('[data-role="mw"]'),
+      formula: root.querySelector('[data-role="formula"]'),
+      cid: root.querySelector('[data-role="cid"]'),
+      iupac: root.querySelector('[data-role="iupac"]'),
+      status: root.querySelector('[data-role="status"]'),
+      candidateHelp: root.querySelector('[data-role="candidate-help"]'),
+      candidateSelect: root.querySelector('[data-role="candidate-select"]'),
+      mwSource: root.querySelector('[data-role="mw-source"]'),
+      manualMw: root.querySelector('[data-role="manual-mw"]'),
+      purity: root.querySelector('[data-role="purity"]'),
+      sigDigits: root.querySelector('[data-role="sig-digits"]'),
+      equation: root.querySelector('[data-role="equation"]'),
+      resultMessage: root.querySelector('[data-role="result-message"]'),
+      molecularWeight: null,
+      compounds: [],
+      selectedIndex: null,
+      lastResolvedCas: "",
+      requestToken: 0,
+      abortController: null
+    }));
+
+    function t(key) {
+      return I18N[language][key];
+    }
+
+    function locale() {
+      return language === "ja" ? "ja-JP" : "en-US";
+    }
+
+    function formatNumber(value, sigDigits = 4) {
+      if (!Number.isFinite(value)) return "-";
+      if (value === 0) return "0";
+      const absolute = Math.abs(value);
+      if (absolute >= 1e6 || absolute < 1e-4) {
+        return value.toExponential(Math.max(0, sigDigits - 1));
+      }
+      return Number(value.toPrecision(sigDigits)).toLocaleString(locale(), {
+        maximumSignificantDigits: sigDigits,
+        useGrouping: true
+      });
+    }
+
+    function getSigDigits(calculator) {
+      const value = Number(calculator.sigDigits.value);
+      return [3, 4, 5, 6].includes(value) ? value : 4;
+    }
+
+    function setStatus(calculator, message, tone = "") {
+      calculator.status.textContent = message;
+      if (tone) calculator.status.dataset.tone = tone;
+      else delete calculator.status.dataset.tone;
+    }
+
+    function setError(calculator, role, message = "") {
+      const error = calculator.root.querySelector(`[data-error="${role}"]`);
+      const field = calculator.root.querySelector(`[data-role="${role}"]`);
+      if (error) error.textContent = message;
+      if (field) field.setAttribute("aria-invalid", message ? "true" : "false");
+    }
+
+    function clearErrors(calculator) {
+      calculator.root.querySelectorAll(".field-error").forEach((el) => { el.textContent = ""; });
+      calculator.root.querySelectorAll('[aria-invalid="true"]').forEach((el) => el.setAttribute("aria-invalid", "false"));
+    }
+
+    function isValidCasChecksum(cas) {
+      const parts = cas.split("-");
+      if (parts.length !== 3) return false;
+      const digits = `${parts[0]}${parts[1]}`.split("").reverse().map(Number);
+      if (digits.some((d) => !Number.isInteger(d))) return false;
+      const sum = digits.reduce((acc, digit, index) => acc + digit * (index + 1), 0);
+      return sum % 10 === Number(parts[2]);
+    }
+
+    function emptyMetadata(calculator) {
+      calculator.name.textContent = t("notRetrieved");
+      calculator.mw.textContent = t("notRetrieved");
+      calculator.formula.textContent = t("notRetrieved");
+      calculator.cid.textContent = t("notRetrieved");
+      calculator.iupac.textContent = t("notRetrieved");
+    }
+
+    function clearCompound(calculator, keepStatus = false) {
+      calculator.molecularWeight = null;
+      calculator.compounds = [];
+      calculator.selectedIndex = null;
+      calculator.lastResolvedCas = "";
+      emptyMetadata(calculator);
+      renderCandidatePicker(calculator);
+      if (!keepStatus) setStatus(calculator, calculator.mwSource.value === "manual" ? t("statusManualReady") : t("statusReady"));
+      recalculate(calculator);
+    }
+
+    function normalizeCompounds(properties) {
+      const seen = new Set();
+      const compounds = [];
+      for (const item of properties || []) {
+        const cid = item?.CID;
+        const molecularWeight = Number(item?.MolecularWeight);
+        if (!Number.isFinite(molecularWeight) || molecularWeight <= 0) continue;
+        const key = cid ?? `${item?.Title || ""}:${item?.MolecularFormula || ""}:${item?.MolecularWeight || ""}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        compounds.push({
+          cid,
+          name: item?.Title || "",
+          molecularWeight,
+          formula: item?.MolecularFormula || "",
+          iupac: item?.IUPACName || ""
+        });
+      }
+      return compounds;
+    }
+
+    function renderCandidatePicker(calculator) {
+      const select = calculator.candidateSelect;
+      select.innerHTML = "";
+
+      if (!calculator.compounds.length) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = t("noCandidates");
+        select.appendChild(option);
+        select.disabled = true;
+        calculator.candidateHelp.textContent = t("candidateHelpEmpty");
+        return;
+      }
+
+      if (calculator.compounds.length === 1) {
+        const compound = calculator.compounds[0];
+        const option = document.createElement("option");
+        option.value = "0";
+        option.textContent = candidateLabel(compound, getSigDigits(calculator));
+        select.appendChild(option);
+        select.disabled = true;
+        calculator.candidateHelp.textContent = t("candidateHelpSingle");
+        return;
+      }
+
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = t("selectCandidate");
+      placeholder.selected = calculator.selectedIndex === null;
+      select.appendChild(placeholder);
+
+      calculator.compounds.forEach((compound, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = candidateLabel(compound, getSigDigits(calculator));
+        option.selected = calculator.selectedIndex === index;
+        select.appendChild(option);
+      });
+      select.disabled = false;
+      calculator.candidateHelp.textContent = t("candidateHelpMultiple");
+    }
+
+    function candidateLabel(compound, sigDigits) {
+      const cidText = compound.cid ? `CID ${compound.cid} / ` : "";
+      const formulaText = compound.formula ? `${compound.formula} / ` : "";
+      return `${cidText}${compound.name || "—"} / ${formulaText}${formatNumber(compound.molecularWeight, sigDigits)} g/mol`;
+    }
+
+    function applySelectedCompound(calculator, index) {
+      const compound = calculator.compounds[index];
+      if (!compound) {
+        calculator.selectedIndex = null;
+        calculator.molecularWeight = null;
+        emptyMetadata(calculator);
+        recalculate(calculator);
+        return false;
+      }
+
+      calculator.selectedIndex = index;
+      calculator.molecularWeight = compound.molecularWeight;
+      const sigDigits = getSigDigits(calculator);
+      calculator.name.textContent = compound.name || t("notRetrieved");
+      calculator.mw.textContent = `${formatNumber(compound.molecularWeight, sigDigits)} g/mol`;
+      calculator.formula.textContent = compound.formula || t("notRetrieved");
+      calculator.iupac.textContent = compound.iupac || t("notRetrieved");
+      if (compound.cid) {
+        const link = document.createElement("a");
+        link.href = `https://pubchem.ncbi.nlm.nih.gov/compound/${compound.cid}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = String(compound.cid);
+        calculator.cid.replaceChildren(link);
+      } else {
+        calculator.cid.textContent = t("notRetrieved");
+      }
+      recalculate(calculator);
+      return true;
+    }
+
+    async function fetchJson(url, signal) {
+      const response = await fetch(url, { headers: { Accept: "application/json" }, signal });
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    }
+
+    async function lookupCompoundByCas(cas, signal) {
+      const encodedCas = encodeURIComponent(cas);
+      const properties = "Title,MolecularWeight,MolecularFormula,IUPACName";
+      const endpoints = [
+        `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/xref/RN/${encodedCas}/property/${properties}/JSON`,
+        `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodedCas}/property/${properties}/JSON`
+      ];
+
+      let lastError = null;
+      for (const endpoint of endpoints) {
+        try {
+          const data = await fetchJson(endpoint, signal);
+          const compounds = normalizeCompounds(data?.PropertyTable?.Properties);
+          if (compounds.length) return compounds;
+        } catch (error) {
+          if (error?.name === "AbortError") throw error;
+          lastError = error;
+        }
+      }
+      if (lastError) throw lastError;
+      return [];
+    }
+
+    async function handleCasLookup(calculator) {
+      clearErrors(calculator);
+      const cas = calculator.cas.value.trim();
+      if (!CAS_PATTERN.test(cas)) {
+        setError(calculator, "cas", t("errCasFormat"));
+        setStatus(calculator, t("errCasFormat"), "warn");
+        return;
+      }
+      if (!isValidCasChecksum(cas)) {
+        setError(calculator, "cas", t("errCasChecksum"));
+        setStatus(calculator, t("errCasChecksum"), "warn");
+        return;
+      }
+      if (cas === calculator.lastResolvedCas && calculator.compounds.length) {
+        setStatus(calculator, t("statusSame"));
+        return;
+      }
+
+      const currentToken = ++calculator.requestToken;
+      if (calculator.abortController) calculator.abortController.abort();
+      calculator.abortController = new AbortController();
+      const timeoutId = window.setTimeout(() => calculator.abortController.abort(), 12000);
+
+      calculator.searchButton.disabled = true;
+      setStatus(calculator, t("statusSearching"));
+      calculator.compounds = [];
+      calculator.selectedIndex = null;
+      calculator.molecularWeight = null;
+      emptyMetadata(calculator);
+      renderCandidatePicker(calculator);
+      recalculate(calculator);
+
+      try {
+        const compounds = await lookupCompoundByCas(cas, calculator.abortController.signal);
+        if (currentToken !== calculator.requestToken) return;
+
+        if (!compounds.length) {
+          setStatus(calculator, t("statusNotFound"), "warn");
+          return;
+        }
+
+        calculator.lastResolvedCas = cas;
+        calculator.compounds = compounds;
+        renderCandidatePicker(calculator);
+
+        if (compounds.length === 1) {
+          applySelectedCompound(calculator, 0);
+          setStatus(calculator, t("statusFoundSingle"), "success");
+        } else {
+          calculator.selectedIndex = null;
+          calculator.molecularWeight = null;
+          emptyMetadata(calculator);
+          renderCandidatePicker(calculator);
+          setStatus(calculator, t("statusFoundMultiple"), "warn");
+        }
+      } catch (error) {
+        if (currentToken !== calculator.requestToken) return;
+        if (error?.name !== "AbortError") {
+          setStatus(calculator, t("statusNetworkError"), "error");
+        } else {
+          setStatus(calculator, t("statusNetworkError"), "error");
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+        if (currentToken === calculator.requestToken) calculator.searchButton.disabled = false;
+      }
+    }
+
+    function getNumber(root, role) {
+      const field = root.querySelector(`[data-role="${role}"]`);
+      if (!field || field.value.trim() === "") return null;
+      return Number(field.value);
+    }
+
+    function getMultiplier(root, role) {
+      return Number(root.querySelector(`[data-role="${role}"]`)?.value || "");
+    }
+
+    function getEffectiveMw(calculator) {
+      if (calculator.mwSource.value === "manual") {
+        const value = getNumber(calculator.root, "manual-mw");
+        return Number.isFinite(value) && value > 0 ? value : null;
+      }
+      return Number.isFinite(calculator.molecularWeight) && calculator.molecularWeight > 0 ? calculator.molecularWeight : null;
+    }
+
+    function validatePurity(calculator) {
+      const value = getNumber(calculator.root, "purity");
+      if (!Number.isFinite(value) || value <= 0 || value > 100) {
+        setError(calculator, "purity", t("errPurity"));
+        return null;
+      }
+      return value / 100;
+    }
+
+    function validateManualMw(calculator) {
+      if (calculator.mwSource.value !== "manual") return true;
+      const value = getNumber(calculator.root, "manual-mw");
+      if (!Number.isFinite(value) || value <= 0) {
+        setError(calculator, "manual-mw", t("errManualMw"));
+        return false;
+      }
+      return true;
+    }
+
+    function validateField(calculator, role, { positive = false } = {}) {
+      const value = getNumber(calculator.root, role);
+      if (value === null) return null;
+      if (!Number.isFinite(value) || (positive ? value <= 0 : value < 0)) {
+        setError(calculator, role, positive ? t("errPositive") : t("errNonNegative"));
+        return Number.NaN;
+      }
+      return value;
+    }
+
+    function clearMassResults(root) {
+      ["result-ug", "result-mg", "result-g"].forEach((role) => { root.querySelector(`[data-role="${role}"]`).textContent = "-"; });
+    }
+
+    function clearConcentrationResults(root) {
+      ["result-pm", "result-nm", "result-um", "result-mm", "result-m"].forEach((role) => { root.querySelector(`[data-role="${role}"]`).textContent = "-"; });
+    }
+
+    function recalculate(calculator) {
+      ["manual-mw", "purity", "concentration-value", "volume-value", "mass-value"].forEach((role) => setError(calculator, role, ""));
+      const sigDigits = getSigDigits(calculator);
+      const purityFraction = validatePurity(calculator);
+      const manualValid = validateManualMw(calculator);
+      const mw = getEffectiveMw(calculator);
+
+      if (calculator.type === "mass") clearMassResults(calculator.root);
+      else clearConcentrationResults(calculator.root);
+      calculator.equation.textContent = "-";
+
+      if (!manualValid || purityFraction === null) {
+        calculator.resultMessage.textContent = t("resultNeedInputs");
+        return;
+      }
+      if (!mw) {
+        calculator.resultMessage.textContent = t("resultNeedMw");
+        return;
+      }
+
+      if (calculator.type === "mass") {
+        const concentrationValue = validateField(calculator, "concentration-value");
+        const volumeValue = validateField(calculator, "volume-value", { positive: true });
+        if (concentrationValue === null || volumeValue === null) {
+          calculator.resultMessage.textContent = t("resultNeedInputs");
+          return;
+        }
+        if (!Number.isFinite(concentrationValue) || !Number.isFinite(volumeValue)) {
+          calculator.resultMessage.textContent = t("resultNeedInputs");
+          return;
+        }
+        const concentrationInMolar = concentrationValue * getMultiplier(calculator.root, "concentration-unit");
+        const volumeInLiter = volumeValue * getMultiplier(calculator.root, "volume-unit");
+        const massInGrams = concentrationInMolar * volumeInLiter * mw / purityFraction;
+
+        calculator.root.querySelector('[data-role="result-ug"]').textContent = formatNumber(massInGrams * 1e6, sigDigits);
+        calculator.root.querySelector('[data-role="result-mg"]').textContent = formatNumber(massInGrams * 1e3, sigDigits);
+        calculator.root.querySelector('[data-role="result-g"]').textContent = formatNumber(massInGrams, sigDigits);
+        calculator.equation.textContent = t("equationMass")({
+          c: formatNumber(concentrationInMolar, sigDigits),
+          v: formatNumber(volumeInLiter, sigDigits),
+          mw: formatNumber(mw, sigDigits),
+          purity: formatNumber(purityFraction, sigDigits),
+          mass: formatNumber(massInGrams, sigDigits)
+        });
+        calculator.resultMessage.textContent = t("resultReady");
+        return;
+      }
+
+      const massValue = validateField(calculator, "mass-value");
+      const volumeValue = validateField(calculator, "volume-value", { positive: true });
+      if (massValue === null || volumeValue === null) {
+        calculator.resultMessage.textContent = t("resultNeedInputs");
+        return;
+      }
+      if (!Number.isFinite(massValue) || !Number.isFinite(volumeValue)) {
+        calculator.resultMessage.textContent = t("resultNeedInputs");
+        return;
+      }
+      const massInGrams = massValue * getMultiplier(calculator.root, "mass-unit");
+      const volumeInLiter = volumeValue * getMultiplier(calculator.root, "volume-unit");
+      const concentrationInMolar = massInGrams * purityFraction / mw / volumeInLiter;
+
+      calculator.root.querySelector('[data-role="result-pm"]').textContent = formatNumber(concentrationInMolar * 1e12, sigDigits);
+      calculator.root.querySelector('[data-role="result-nm"]').textContent = formatNumber(concentrationInMolar * 1e9, sigDigits);
+      calculator.root.querySelector('[data-role="result-um"]').textContent = formatNumber(concentrationInMolar * 1e6, sigDigits);
+      calculator.root.querySelector('[data-role="result-mm"]').textContent = formatNumber(concentrationInMolar * 1e3, sigDigits);
+      calculator.root.querySelector('[data-role="result-m"]').textContent = formatNumber(concentrationInMolar, sigDigits);
+      calculator.equation.textContent = t("equationConc")({
+        mass: formatNumber(massInGrams, sigDigits),
+        purity: formatNumber(purityFraction, sigDigits),
+        mw: formatNumber(mw, sigDigits),
+        v: formatNumber(volumeInLiter, sigDigits),
+        c: formatNumber(concentrationInMolar, sigDigits)
+      });
+      calculator.resultMessage.textContent = t("resultReady");
+    }
+
+    function renderLanguage() {
+      document.documentElement.lang = language;
+      document.title = t("pageTitle");
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.dataset.i18n;
+        if (typeof t(key) === "string") el.textContent = t(key);
+      });
+      document.querySelectorAll("[data-i18n-option]").forEach((el) => {
+        const key = el.dataset.i18nOption;
+        el.textContent = t(key);
+      });
+      document.getElementById("langJa").classList.toggle("active", language === "ja");
+      document.getElementById("langEn").classList.toggle("active", language === "en");
+      document.getElementById("langJa").setAttribute("aria-pressed", String(language === "ja"));
+      document.getElementById("langEn").setAttribute("aria-pressed", String(language === "en"));
+
+      calculators.forEach((calculator) => {
+        if (calculator.selectedIndex !== null) applySelectedCompound(calculator, calculator.selectedIndex);
+        else emptyMetadata(calculator);
+        renderCandidatePicker(calculator);
+        if (calculator.searchButton.disabled) setStatus(calculator, t("statusSearching"));
+        else if (calculator.compounds.length > 1 && calculator.selectedIndex === null) setStatus(calculator, t("statusFoundMultiple"), "warn");
+        else if (calculator.compounds.length === 1 && calculator.selectedIndex === 0) setStatus(calculator, t("statusFoundSingle"), "success");
+        else if (calculator.mwSource.value === "manual") setStatus(calculator, t("statusManualReady"));
+        else setStatus(calculator, t("statusReady"));
+        recalculate(calculator);
+      });
+    }
+
+    function setLanguage(nextLanguage) {
+      language = nextLanguage === "en" ? "en" : "ja";
+      localStorage.setItem(LANGUAGE_KEY, language);
+      renderLanguage();
+    }
+
+    document.getElementById("langJa").addEventListener("click", () => setLanguage("ja"));
+    document.getElementById("langEn").addEventListener("click", () => setLanguage("en"));
+
+    calculators.forEach((calculator) => {
+      calculator.searchButton.addEventListener("click", () => handleCasLookup(calculator));
+      calculator.cas.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          handleCasLookup(calculator);
+        }
+      });
+      calculator.cas.addEventListener("input", () => {
+        setError(calculator, "cas", "");
+        const cas = calculator.cas.value.trim();
+        if (cas !== calculator.lastResolvedCas && calculator.lastResolvedCas) {
+          calculator.compounds = [];
+          calculator.selectedIndex = null;
+          calculator.molecularWeight = null;
+          calculator.lastResolvedCas = "";
+          emptyMetadata(calculator);
+          renderCandidatePicker(calculator);
+          setStatus(calculator, calculator.mwSource.value === "manual" ? t("statusManualReady") : t("statusReady"));
+          recalculate(calculator);
+        }
+      });
+
+      calculator.candidateSelect.addEventListener("change", () => {
+        const value = calculator.candidateSelect.value;
+        if (value === "") {
+          calculator.selectedIndex = null;
+          calculator.molecularWeight = null;
+          emptyMetadata(calculator);
+          setStatus(calculator, t("statusFoundMultiple"), "warn");
+          recalculate(calculator);
+          return;
+        }
+        const index = Number(value);
+        if (applySelectedCompound(calculator, index)) setStatus(calculator, t("statusSelected"), "success");
+      });
+
+      calculator.mwSource.addEventListener("change", () => {
+        const manual = calculator.mwSource.value === "manual";
+        calculator.manualMw.disabled = !manual;
+        setStatus(calculator, manual ? t("statusManualReady") : (calculator.compounds.length > 1 && calculator.selectedIndex === null ? t("statusFoundMultiple") : t("statusReady")), manual ? "" : (calculator.compounds.length > 1 && calculator.selectedIndex === null ? "warn" : ""));
+        recalculate(calculator);
+      });
+
+      calculator.root.querySelectorAll('input[type="number"], select:not([data-role="candidate-select"]):not([data-role="mw-source"])').forEach((field) => {
+        field.addEventListener("input", () => {
+          if (field.dataset.role === "sig-digits") renderCandidatePicker(calculator);
+          if (calculator.selectedIndex !== null) applySelectedCompound(calculator, calculator.selectedIndex);
+          recalculate(calculator);
+        });
+        field.addEventListener("change", () => {
+          if (field.dataset.role === "sig-digits") renderCandidatePicker(calculator);
+          if (calculator.selectedIndex !== null) applySelectedCompound(calculator, calculator.selectedIndex);
+          recalculate(calculator);
+        });
+      });
+    });
+
+    renderLanguage();
+  </script>
+</body>
+</html>
