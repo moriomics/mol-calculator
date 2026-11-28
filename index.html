@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html><!-- 濃度から必要な秤量値を求める計算と、秤量値から濃度を求める計算を提供する。 -->
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
@@ -346,6 +346,7 @@
       <p data-i18n="appLead">CAS番号からPubChemを検索して化学物質情報を確認し、濃度と秤量値を相互に計算します。PubChemが使えない場合や塩・水和物・溶媒和物を扱う場合は、製品ラベルの分子量を手入力できます。</p>
     </section>
 
+    <!-- 計算方向ごとに入力欄と結果を分けて表示する。 -->
     <section class="grid">
       <article class="card calculator" data-calculator="mass">
         <h2 data-i18n="massTitle">濃度 → 秤量値</h2>
@@ -813,6 +814,7 @@
       calculator.root.querySelectorAll('[aria-invalid="true"]').forEach((el) => el.setAttribute("aria-invalid", "false"));
     }
 
+    // 末尾のチェックディジットを照合してから CAS 番号を検索する。
     function isValidCasChecksum(cas) {
       const parts = cas.split("-");
       if (parts.length !== 3) return false;
@@ -971,6 +973,7 @@
       return [];
     }
 
+    // 前の検索を中断し、古い応答で現在の候補が上書きされないようにする。
     async function handleCasLookup(calculator) {
       clearErrors(calculator);
       const cas = calculator.cas.value.trim();
@@ -1049,6 +1052,7 @@
       return Number(root.querySelector(`[data-role="${role}"]`)?.value || "");
     }
 
+    // 手入力と検索結果から、計算に使う分子量を選ぶ。
     function getEffectiveMw(calculator) {
       if (calculator.mwSource.value === "manual") {
         const value = getNumber(calculator.root, "manual-mw");
@@ -1094,6 +1098,7 @@
       ["result-pm", "result-nm", "result-um", "result-mm", "result-m"].forEach((role) => { root.querySelector(`[data-role="${role}"]`).textContent = "-"; });
     }
 
+    // 入力を確認し、単位と純度をそろえてから選択中の方向で計算する。
     function recalculate(calculator) {
       ["manual-mw", "purity", "concentration-value", "volume-value", "mass-value"].forEach((role) => setError(calculator, role, ""));
       const sigDigits = getSigDigits(calculator);
